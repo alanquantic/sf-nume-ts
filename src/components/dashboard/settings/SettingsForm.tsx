@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 
 import uploadCompanyLogo from '@/api/cloudinary';
+import { changePassword, getApiErrorMessage, requestPasswordReset } from '@/api/password';
 import makeProfile from '@/api/useProfileUpdate';
 import { useAuth } from '@/context/AuthProvider';
 import useForm from '@/hooks/useForm';
@@ -11,6 +12,9 @@ import Swal from 'sweetalert2';
 
 type FormStatus = { displayValidations: boolean, isValid: boolean, validationMsgs: Record<string, string> };
 const FORM_STATUS_INITIAL_STATE: FormStatus = { displayValidations: false, isValid: false, validationMsgs: {} };
+// Debe coincidir con MIN_PASSWORD_LENGTH del backend (authService)
+const MIN_PASSWORD_LENGTH = 8;
+const PASSWORD_INPUT_CLASS = 'rounded border-[#C4C4C4] border w-11/12';
 
 function SettingsForm() {
   const { user: userAuth } = useAuth();
@@ -20,6 +24,13 @@ function SettingsForm() {
 
   const [formStatus, setFormStatus] = useState<FormStatus>(FORM_STATUS_INITIAL_STATE);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
+  const [showPasswordFields, setShowPasswordFields] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState('');
   const { t } = useTranslation();
@@ -91,6 +102,90 @@ function SettingsForm() {
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     setLogoFile(file);
+  };
+
+  const closePasswordFields = () => {
+    setShowPasswordFields(false);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError('');
+  };
+
+  // Cambio directo con sesión iniciada: PUT /auth/change-password
+  const handleChangePassword = async () => {
+    if (isChangingPassword) return;
+    if (!currentPassword) {
+      setPasswordError(t('passwordReset.currentRequired') as string);
+      return;
+    }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      setPasswordError(t('passwordReset.tooShort', { min: MIN_PASSWORD_LENGTH }) as string);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError(t('passwordReset.mismatch') as string);
+      return;
+    }
+
+    setPasswordError('');
+    setIsChangingPassword(true);
+    try {
+      await changePassword(currentPassword, newPassword);
+      closePasswordFields();
+      Swal.fire({
+        title: t('passwordReset.changeSuccess') as string,
+        icon: 'success',
+        confirmButtonText: t('forms.confirm') as string,
+      });
+    } catch (err) {
+      setPasswordError(getApiErrorMessage(err, t('passwordReset.genericError')));
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
+  // Enter dentro de los campos no debe enviar el formulario de perfil
+  const handlePasswordKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleChangePassword();
+    }
+  };
+
+  // Si no recuerda la actual: mismo flujo que "¿Olvidaste tu contraseña?" (enlace a /reset-password)
+  const handleForgotPassword = async () => {
+    const userEmail = String(email || '').trim();
+    if (!userEmail || isSendingReset) return;
+
+    const { isConfirmed } = await Swal.fire({
+      title: t('forms.changePassword') as string,
+      text: t('passwordReset.changeConfirm', { email: userEmail }) as string,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: t('passwordReset.sendLink') as string,
+      cancelButtonText: t('passwordReset.cancel') as string,
+    });
+    if (!isConfirmed) return;
+
+    setIsSendingReset(true);
+    try {
+      await requestPasswordReset(userEmail);
+      Swal.fire({
+        title: t('passwordReset.changeSentTitle') as string,
+        text: t('passwordReset.changeSent', { email: userEmail }) as string,
+        icon: 'success',
+        confirmButtonText: t('forms.confirm') as string,
+      });
+    } catch (err) {
+      Swal.fire({
+        text: getApiErrorMessage(err, t('passwordReset.genericError')),
+        icon: 'error',
+        confirmButtonText: t('forms.confirm') as string,
+      });
+    } finally {
+      setIsSendingReset(false);
+    }
   };
 
   const handleOnSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -238,7 +333,83 @@ function SettingsForm() {
           </div>
           <div className=" w-full">
             <p className="text-13 font-bold mt-5">{t('forms.password')}</p>
-            <p className="text-blue underline"><a href="https://app.numerologia-cotidiana.com/mi-cuenta/lost-password/" target="_blank" rel="noreferrer">{t('forms.changePassword')}</a></p>
+            {!showPasswordFields ? (
+              <button
+                type="button"
+                className="text-blue underline"
+                onClick={() => setShowPasswordFields(true)}
+              >
+                {t('forms.changePassword')}
+              </button>
+            ) : (
+              <div className="mt-2">
+                <div className="flex w-full">
+                  <div className="form-group w-1/3">
+                    <p className="font-bold mb-1 text-13">{t('passwordReset.currentPassword')}</p>
+                    <input
+                      type="password"
+                      name="currentPassword"
+                      autoComplete="current-password"
+                      className={PASSWORD_INPUT_CLASS}
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      onKeyDown={handlePasswordKeyDown}
+                    />
+                  </div>
+                  <div className="form-group w-1/3">
+                    <p className="font-bold mb-1 text-13">{t('passwordReset.newPassword')}</p>
+                    <input
+                      type="password"
+                      name="newPassword"
+                      autoComplete="new-password"
+                      className={PASSWORD_INPUT_CLASS}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      onKeyDown={handlePasswordKeyDown}
+                    />
+                  </div>
+                  <div className="form-group w-1/3">
+                    <p className="font-bold mb-1 text-13">{t('passwordReset.confirmPassword')}</p>
+                    <input
+                      type="password"
+                      name="confirmNewPassword"
+                      autoComplete="new-password"
+                      className={PASSWORD_INPUT_CLASS}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onKeyDown={handlePasswordKeyDown}
+                    />
+                  </div>
+                </div>
+                {passwordError && <p className="mt-2 p-1 text-red-50 bg-red-600 rounded-sm">{passwordError}</p>}
+                <div className="flex items-center gap-4 mt-3">
+                  <button
+                    type="button"
+                    className="btn px-5"
+                    onClick={handleChangePassword}
+                    disabled={isChangingPassword}
+                  >
+                    {t('passwordReset.updatePassword')}
+                  </button>
+                  <button
+                    type="button"
+                    className="underline text-13"
+                    onClick={closePasswordFields}
+                    disabled={isChangingPassword}
+                  >
+                    {t('passwordReset.cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-blue underline text-13 disabled:opacity-50"
+                    onClick={handleForgotPassword}
+                    disabled={isSendingReset || !email}
+                  >
+                    {t('passwordReset.forgotCurrent')}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
         <div className="p-5 w-2/5">

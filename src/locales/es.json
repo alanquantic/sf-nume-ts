@@ -234,6 +234,15 @@
     "success": "Contraseña actualizada. Ya puedes iniciar sesión.",
     "missingToken": "El enlace no es válido o está incompleto.",
     "requestNewLink": "Solicitar un nuevo enlace",
+    "currentPassword": "Contraseña actual",
+    "currentRequired": "Ingresa tu contraseña actual.",
+    "updatePassword": "Actualizar contraseña",
+    "changeSuccess": "Contraseña actualizada",
+    "forgotCurrent": "¿Olvidaste tu contraseña actual?",
+    "changeConfirm": "Te enviaremos un enlace a {{email}} para que definas una nueva contraseña.",
+    "changeSentTitle": "Enlace enviado",
+    "changeSent": "Revisa tu correo {{email}} y sigue el enlace para cambiar tu contraseña.",
+    "cancel": "Cancelar",
     "genericError": "Ha ocurrido un error. Por favor, intenta nuevamente."
   },
   "home": {
