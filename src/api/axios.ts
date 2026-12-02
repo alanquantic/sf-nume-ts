@@ -23,8 +23,8 @@ axios.interceptors.response.use(
   (error) => {
     const status = error?.response?.status;
     const requestUrl = error?.config?.url as string | undefined;
-    // 401 en rutas publicas de auth (credenciales o token de reset invalidos) no es sesion expirada
-    const isAuthRoute = ['/auth/login', '/auth/forgot-password', '/auth/reset-password']
+    // 401 en rutas de auth (credenciales, token de reset o contraseña actual invalidos) no es sesion expirada
+    const isAuthRoute = ['/auth/login', '/auth/forgot-password', '/auth/reset-password', '/auth/change-password']
       .some((route) => requestUrl?.includes(route));
 
     if (status === 401 && !isAuthRoute) {
