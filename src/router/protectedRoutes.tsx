@@ -26,6 +26,7 @@ import VibrationTimePage from '@/pages/personal/VibrationTimePage';
 
 import ManualPage from '@/pages/dashboard/ManualPage';
 import PoliciesPage from '@/pages/dashboard/PoliciesPage';
+import ResetPasswordPage from '@/pages/ResetPasswordPage';
 import SupportPage from '@/pages/dashboard/SupportPage';
 
 import GroupVibrationTimePage from '@/pages/group/GroupVibrationTime';
@@ -58,6 +59,9 @@ function App() {
 }
 
 const protectedRoutes = [
+  // Fuera de <App />: el enlace del correo debe abrir el formulario aun con sesión iniciada,
+  // a pantalla completa (layout de login), sin menú lateral ni barra superior.
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   {
     path: '/',
     element: <App />,
