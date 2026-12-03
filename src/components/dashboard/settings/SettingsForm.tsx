@@ -2,11 +2,12 @@
 import { useEffect, useState } from 'react';
 
 import uploadCompanyLogo from '@/api/cloudinary';
-import { changePassword, getApiErrorMessage, requestPasswordReset } from '@/api/password';
+import { changePassword, getApiErrorMessage } from '@/api/password';
 import makeProfile from '@/api/useProfileUpdate';
 import { useAuth } from '@/context/AuthProvider';
 import useForm from '@/hooks/useForm';
 import { isValidDate, toDateInputValue } from '@/utils/constants';
+import storage from '@/utils/storage';
 import { useTranslation } from 'react-i18next';
 import Swal from 'sweetalert2';
 
@@ -24,9 +25,7 @@ function SettingsForm() {
 
   const [formStatus, setFormStatus] = useState<FormStatus>(FORM_STATUS_INITIAL_STATE);
   const [isLoading, setIsLoading] = useState(false);
-  const [isSendingReset, setIsSendingReset] = useState(false);
   const [showPasswordFields, setShowPasswordFields] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
@@ -106,7 +105,6 @@ function SettingsForm() {
 
   const closePasswordFields = () => {
     setShowPasswordFields(false);
-    setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
     setPasswordError('');
@@ -115,10 +113,6 @@ function SettingsForm() {
   // Cambio directo con sesión iniciada: PUT /auth/change-password
   const handleChangePassword = async () => {
     if (isChangingPassword) return;
-    if (!currentPassword) {
-      setPasswordError(t('passwordReset.currentRequired') as string);
-      return;
-    }
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
       setPasswordError(t('passwordReset.tooShort', { min: MIN_PASSWORD_LENGTH }) as string);
       return;
@@ -131,7 +125,9 @@ function SettingsForm() {
     setPasswordError('');
     setIsChangingPassword(true);
     try {
-      await changePassword(currentPassword, newPassword);
+      const response = await changePassword(newPassword);
+      // El token anterior deja de ser válido en este momento
+      storage.setToken(response.token);
       closePasswordFields();
       Swal.fire({
         title: t('passwordReset.changeSuccess') as string,
@@ -150,41 +146,6 @@ function SettingsForm() {
     if (e.key === 'Enter') {
       e.preventDefault();
       handleChangePassword();
-    }
-  };
-
-  // Si no recuerda la actual: mismo flujo que "¿Olvidaste tu contraseña?" (enlace a /reset-password)
-  const handleForgotPassword = async () => {
-    const userEmail = String(email || '').trim();
-    if (!userEmail || isSendingReset) return;
-
-    const { isConfirmed } = await Swal.fire({
-      title: t('forms.changePassword') as string,
-      text: t('passwordReset.changeConfirm', { email: userEmail }) as string,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: t('passwordReset.sendLink') as string,
-      cancelButtonText: t('passwordReset.cancel') as string,
-    });
-    if (!isConfirmed) return;
-
-    setIsSendingReset(true);
-    try {
-      await requestPasswordReset(userEmail);
-      Swal.fire({
-        title: t('passwordReset.changeSentTitle') as string,
-        text: t('passwordReset.changeSent', { email: userEmail }) as string,
-        icon: 'success',
-        confirmButtonText: t('forms.confirm') as string,
-      });
-    } catch (err) {
-      Swal.fire({
-        text: getApiErrorMessage(err, t('passwordReset.genericError')),
-        icon: 'error',
-        confirmButtonText: t('forms.confirm') as string,
-      });
-    } finally {
-      setIsSendingReset(false);
     }
   };
 
@@ -345,18 +306,6 @@ function SettingsForm() {
               <div className="mt-2">
                 <div className="flex w-full">
                   <div className="form-group w-1/3">
-                    <p className="font-bold mb-1 text-13">{t('passwordReset.currentPassword')}</p>
-                    <input
-                      type="password"
-                      name="currentPassword"
-                      autoComplete="current-password"
-                      className={PASSWORD_INPUT_CLASS}
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      onKeyDown={handlePasswordKeyDown}
-                    />
-                  </div>
-                  <div className="form-group w-1/3">
                     <p className="font-bold mb-1 text-13">{t('passwordReset.newPassword')}</p>
                     <input
                       type="password"
@@ -398,14 +347,6 @@ function SettingsForm() {
                     disabled={isChangingPassword}
                   >
                     {t('passwordReset.cancel')}
-                  </button>
-                  <button
-                    type="button"
-                    className="text-blue underline text-13 disabled:opacity-50"
-                    onClick={handleForgotPassword}
-                    disabled={isSendingReset || !email}
-                  >
-                    {t('passwordReset.forgotCurrent')}
                   </button>
                 </div>
               </div>
