@@ -2,19 +2,26 @@ import cx from 'classnames';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from 'react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { CgSpinnerTwo } from 'react-icons/cg';
 
 import { getApiErrorMessage, resetPassword } from '@/api/password';
 import AuthLayout from '@/components/AuthLayout';
+import { useAuth } from '@/context/AuthProvider';
+import storage from '@/utils/storage';
 
 // Debe coincidir con MIN_PASSWORD_LENGTH del backend (authService)
 const MIN_PASSWORD_LENGTH = 8;
+// Clave por defecto de react-query-auth para la sesión
+const AUTH_QUERY_KEY = 'auth-user';
 
 function ResetPasswordPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user, refetchUser } = useAuth();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
 
@@ -37,6 +44,13 @@ function ResetPasswordPage() {
     setIsSubmitting(true);
     try {
       await resetPassword(token, password);
+      if (user) {
+        // Había sesión iniciada: se cierra para que entre con la contraseña nueva.
+        // Sin token, loadUser devuelve null y el router pasa a las rutas públicas.
+        storage.clearToken();
+        queryClient.removeQueries({ predicate: (query) => query.queryKey !== AUTH_QUERY_KEY });
+        await refetchUser();
+      }
       toast.success(t('passwordReset.success'));
       navigate('/login', { replace: true });
     } catch (err) {
