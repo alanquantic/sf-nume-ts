@@ -654,7 +654,7 @@ function Navbar() {
                   )}
               </li>
               <li className="flex items-center justify-center ml-20">
-                <a className="button-nav-bar" href="https://app.numerologia-cotidiana.com/formulario-de-soporte-arithmax/" target="_blank" rel="noreferrer">
+                <a className="button-nav-bar" href="mailto:administracion@numerologia-cotidiana.com?subject=Soporte%20Arithmax" target="_blank" rel="noreferrer">
                   <img
                     src="/assets/navbar/mail.svg"
                     alt="email"

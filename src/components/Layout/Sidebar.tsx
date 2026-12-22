@@ -464,7 +464,7 @@ function Sidebar() {
           </li>
           <li className="my-1">
             <a
-              href="https://app.numerologia-cotidiana.com/formulario-de-soporte-arithmax/"
+              href="mailto:administracion@numerologia-cotidiana.com?subject=Soporte%20Arithmax"
               target="_blank"
               className="sidebar-link text-[13px]"
               aria-current="page"
