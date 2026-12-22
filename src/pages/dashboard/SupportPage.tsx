@@ -22,9 +22,9 @@ export default function SupportPage() {
         </div>
         <div className="pinnacle-wrap px-5 py-4  ">
           <div className="flex justify-between items-center">
-            <a href="https://app.numerologia-cotidiana.com/formulario-de-soporte-arithmax/" target="_blank" className="px-6 py-2 btn-yellow rounded-full text-m" rel="noreferrer">{t('settings.sendRequest')}</a>
-            <a href="https://app.numerologia-cotidiana.com/glosario-de-numerologia/" target="_blank" className="px-6 py-2 btn-blue rounded-full text-m" rel="noreferrer">{t('settings.helpCenter')}</a>
-            <a href="https://app.numerologia-cotidiana.com/glosario-de-numerologia/" target="_blank" className="px-6 py-2 btn-green rounded-full text-m" rel="noreferrer">{t('settings.glossary')}</a>
+            <a href="mailto:administracion@numerologia-cotidiana.com?subject=Soporte%20Arithmax" target="_blank" className="px-6 py-2 btn-yellow rounded-full text-m" rel="noreferrer">{t('settings.sendRequest')}</a>
+            <a href="/glosario.html" target="_blank" className="px-6 py-2 btn-blue rounded-full text-m" rel="noreferrer">{t('settings.helpCenter')}</a>
+            <a href="/glosario.html" target="_blank" className="px-6 py-2 btn-green rounded-full text-m" rel="noreferrer">{t('settings.glossary')}</a>
           </div>
         </div>
       </div>
